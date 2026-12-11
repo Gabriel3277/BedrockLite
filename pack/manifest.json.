@@ -1,0 +1,18 @@
+
+{
+  "format_version": 2,
+  "header": {
+    "name": "BedrockLite",
+    "description": "Performance-focused vanilla resource pack",
+    "uuid": "f1f84725-a4a1-4be8-bc2e-e14c88a5a952",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b64e0a32-d3c0-4594-9d01-39fb94b138c1",
+      "version": [1, 0, 0]
+    }
+  ]
+}
