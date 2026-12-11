@@ -1,6 +1,8 @@
+
 #!/usr/bin/env python3
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,67 +21,48 @@ RATE_COMPONENTS = {
 
 
 def remove_comments(source):
-    result = []
-    in_string = False
-    escaped = False
-    i = 0
+    pattern = r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/'
 
-    while i < len(source):
-        char = source[i]
+    def replace(match):
+        value = match.group(0)
+        if value.startswith("//") or value.startswith("/*"):
+            return " "
+        return value
 
-        if in_string:
-            result.append(char)
-
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-
-            i += 1
-            continue
-
-        if char == '"':
-            in_string = True
-            result.append(char)
-            i += 1
-            continue
-
-        if source[i:i + 2] == "//":
-            while i < len(source) and source[i] not in "\r\n":
-                i += 1
-            continue
-
-        result.append(char)
-        i += 1
-
-    return "".join(result)
+    return re.sub(pattern, replace, source)
 
 
 def main():
     if len(sys.argv) != 3:
-        print("Uso: script.py PASTA_ORIGINAL PASTA_SAIDA")
+        print("Uso: disable_vanilla_particles.py ORIGEM DESTINO")
         return 2
 
     source = Path(sys.argv[1])
     output = Path(sys.argv[2])
 
     if not source.is_dir():
-        print("Pasta de origem não encontrada.")
+        print("ERRO: pasta de origem não encontrada.")
         return 2
 
     generated = 0
     skipped = 0
+    errors = 0
 
     for path in sorted(source.rglob("*.json")):
         try:
             data = json.loads(
-                remove_comments(path.read_text(encoding="utf-8"))
+                remove_comments(path.read_text(encoding="utf-8-sig"))
             )
 
-            effect = data["particle_effect"]
+            effect = data.get("particle_effect")
+            if not isinstance(effect, dict):
+                skipped += 1
+                continue
+
             components = effect.get("components", {})
+            if not isinstance(components, dict):
+                skipped += 1
+                continue
 
             rate_names = [
                 name for name in RATE_COMPONENTS
@@ -91,20 +74,21 @@ def main():
                 continue
 
             rate_name = rate_names[0]
+            rate_data = components[rate_name]
 
-            # Preserva todos os componentes originais.
-            components[rate_name].update(
-                RATE_COMPONENTS[rate_name]
-            )
+            if not isinstance(rate_data, dict):
+                skipped += 1
+                continue
 
-            # Preserva a estrutura de pastas original.
-            relative_path = path.relative_to(source)
-            destination = output / relative_path
+            # Copia e altera somente os parâmetros de emissão.
+            components[rate_name] = {
+                **rate_data,
+                **RATE_COMPONENTS[rate_name]
+            }
 
-            destination.parent.mkdir(
-                parents=True,
-                exist_ok=True
-            )
+            relative = path.relative_to(source)
+            destination = output / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
 
             destination.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2) + "\n",
@@ -114,14 +98,15 @@ def main():
             generated += 1
 
         except Exception as error:
-            print(f"ERRO em {path}: {error}")
-            return 1
+            errors += 1
+            print(f"ERRO: {path}: {error}")
 
     print(f"Overrides gerados: {generated}")
     print(f"Arquivos ignorados: {skipped}")
+    print(f"Erros: {errors}")
     print(f"Destino: {output}")
 
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
