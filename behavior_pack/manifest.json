@@ -1,0 +1,24 @@
+
+{
+  "format_version": 2,
+  "header": {
+    "name": "BedrockLite Ultimate - Behavior",
+    "description": "Gameplay optimization component for BedrockLite",
+    "uuid": "c82f1e74-9a63-4b05-8d21-7f36a0e5c942",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d51a7c39-2e84-46b0-a913-5f72c8e04b16",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "7e3c8a21-4d65-4f92-a8b1-2c6d9e0f3147",
+      "version": [1, 0, 0]
+    }
+  ]
+}
