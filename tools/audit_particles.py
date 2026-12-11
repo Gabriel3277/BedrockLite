@@ -1,3 +1,4 @@
+
 import json
 import csv
 import re
@@ -5,16 +6,77 @@ import sys
 from pathlib import Path
 
 
+FIELDS = [
+    "file",
+    "identifier",
+    "format_version",
+    "emitters",
+    "lifetime",
+    "renderers",
+    "components",
+    "events",
+]
+
+
 def remove_comments(source):
+    """Remove comentários JSONC sem alterar textos entre aspas."""
     pattern = r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/'
 
     def replace(match):
         value = match.group(0)
+
         if value.startswith("//") or value.startswith("/*"):
-            return ""
+            return " "
+
         return value
 
     return re.sub(pattern, replace, source)
+
+
+def join_names(items):
+    return ";".join(sorted(items))
+
+
+def analyze_particle(file, source):
+    text = file.read_text(encoding="utf-8-sig")
+    data = json.loads(remove_comments(text))
+
+    effect = data.get("particle_effect")
+    if not isinstance(effect, dict):
+        raise ValueError("particle_effect ausente ou inválido")
+
+    description = effect.get("description", {})
+    components = effect.get("components", {})
+    events = effect.get("events", {})
+
+    if not isinstance(components, dict):
+        raise ValueError("components inválido")
+
+    if not isinstance(events, dict):
+        raise ValueError("events inválido")
+
+    names = list(components.keys())
+
+    return {
+        "file": file.relative_to(source).as_posix(),
+        "identifier": description.get("identifier", ""),
+        "format_version": data.get("format_version", ""),
+        "emitters": join_names(
+            name for name in names
+            if name.startswith("minecraft:emitter_rate_")
+        ),
+        "lifetime": join_names(
+            name for name in names
+            if "lifetime" in name
+        ),
+        "renderers": join_names(
+            name for name in names
+            if "particle_appearance_" in name
+            or "particle_motion_" in name
+        ),
+        "components": join_names(names),
+        "events": join_names(events.keys()),
+    }
 
 
 def main():
@@ -26,66 +88,38 @@ def main():
     output = Path(sys.argv[2])
 
     if not source.is_dir():
-        print("Pasta de partículas não encontrada.")
+        print(f"ERRO: pasta não encontrada: {source}")
+        return 2
+
+    files = sorted(source.rglob("*.json"))
+
+    if not files:
+        print("ERRO: nenhum arquivo JSON encontrado.")
         return 2
 
     rows = []
     errors = []
 
-    for file in sorted(source.rglob("*.json")):
+    for file in files:
         try:
-            data = json.loads(
-                remove_comments(file.read_text(encoding="utf-8"))
-            )
-
-            effect = data["particle_effect"]
-            description = effect["description"]
-            components = effect.get("components", {})
-
-            rows.append({
-                "file": str(file.relative_to(source)),
-                "identifier": description.get("identifier", ""),
-                "format_version": data.get("format_version", ""),
-                "emitters": ";".join(
-                    name for name in components
-                    if name.startswith("minecraft:emitter_rate_")
-                ),
-                "lifetime": ";".join(
-                    name for name in components
-                    if "lifetime" in name
-                ),
-                "renderers": ";".join(
-                    name for name in components
-                    if "renderer" in name
-                ),
-                "components": ";".join(components.keys()),
-                "events": ";".join(
-                    effect.get("events", {}).keys()
-                )
-            })
-
+            rows.append(analyze_particle(file, source))
         except Exception as error:
-            errors.append(f"{file}: {error}")
+            errors.append(f"{file.relative_to(source)}: {error}")
 
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    fields = [
-        "file", "identifier", "format_version",
-        "emitters", "lifetime", "renderers",
-        "components", "events"
-    ]
-
-    with output.open("w", newline="", encoding="utf-8") as csvfile:
-        writer = csv.DictWriter(csvfile, fieldnames=fields)
+    with output.open("w", newline="", encoding="utf-8-sig") as csvfile:
+        writer = csv.DictWriter(csvfile, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows(rows)
 
+    print(f"Arquivos encontrados: {len(files)}")
     print(f"Partículas analisadas: {len(rows)}")
     print(f"Erros: {len(errors)}")
     print(f"Relatório: {output}")
 
     for error in errors:
-        print("ERRO:", error)
+        print(f"ERRO: {error}")
 
     return 1 if errors else 0
 
