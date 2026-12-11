@@ -21,6 +21,7 @@ jobs:
           python3 -m json.tool resource_pack/manifest.json > /dev/null
           python3 -m json.tool behavior_pack/manifest.json > /dev/null
           python3 -m py_compile tools/audit_particles.py
+          python3 -m py_compile tools/disable_vanilla_particles.py
 
       - name: Download Mojang samples
         run: |
@@ -32,6 +33,12 @@ jobs:
           python3 tools/audit_particles.py \
             /tmp/bedrock-samples/resource_pack/particles \
             dist/particle_audit.csv
+
+      - name: Generate zero-emission overrides
+        run: |
+          python3 tools/disable_vanilla_particles.py \
+            /tmp/bedrock-samples/resource_pack/particles \
+            resource_pack/particles
 
       - name: Build MCAddon
         run: |
