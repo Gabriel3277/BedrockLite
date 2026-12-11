@@ -14,20 +14,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate manifests
+      - name: Validate
         run: |
           test -f resource_pack/manifest.json
           test -f behavior_pack/manifest.json
           python3 -m json.tool resource_pack/manifest.json > /dev/null
           python3 -m json.tool behavior_pack/manifest.json > /dev/null
+          python3 -m py_compile tools/audit_particles.py
+
+      - name: Download Mojang samples
+        run: |
+          git clone --depth 1 https://github.com/Mojang/bedrock-samples.git /tmp/bedrock-samples
+
+      - name: Audit particles
+        run: |
+          mkdir -p dist
+          python3 tools/audit_particles.py \
+            /tmp/bedrock-samples/resource_pack/particles \
+            dist/particle_audit.csv
 
       - name: Build MCAddon
         run: |
-          mkdir -p dist
           zip -X -r dist/BedrockLite-Universal.mcaddon resource_pack behavior_pack
 
-      - name: Upload artifact
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: BedrockLite-Universal
-          path: dist/BedrockLite-Universal.mcaddon
+          path: |
+            dist/BedrockLite-Universal.mcaddon
+            dist/particle_audit.csv
