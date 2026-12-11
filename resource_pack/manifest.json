@@ -1,0 +1,18 @@
+
+{
+  "format_version": 2,
+  "header": {
+    "name": "BedrockLite Ultimate - Resources",
+    "description": "Extreme FPS resource pack for Minecraft Bedrock 1.26.66",
+    "uuid": "7e3c8a21-4d65-4f92-a8b1-2c6d9e0f3147",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "a91d5f62-8b34-4c71-9e20-6f3a2d8c5174",
+      "version": [1, 0, 0]
+    }
+  ]
+}
