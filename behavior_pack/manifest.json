@@ -6,7 +6,7 @@
     "description": "Gameplay optimization component for BedrockLite",
     "uuid": "c82f1e74-9a63-4b05-8d21-7f36a0e5c942",
     "version": [1, 0, 0],
-    "min_engine_version": [1, 20, 0]
+    "min_engine_version": [1, 26, 0]
   },
   "modules": [
     {
