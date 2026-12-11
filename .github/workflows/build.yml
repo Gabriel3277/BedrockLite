@@ -1,0 +1,27 @@
+
+name: Build BedrockLite
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build MCpack
+        run: |
+          mkdir -p dist
+          cd pack
+          zip -r ../dist/BedrockLite.mcpack .
+
+      - name: Upload MCpack
+        uses: actions/upload-artifact@v4
+        with:
+          name: BedrockLite
+          path: dist/BedrockLite.mcpack
