@@ -2,9 +2,9 @@
 name: Build BedrockLite
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -14,22 +14,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate manifest
+      - name: Validate manifests
         run: |
-          python -m json.tool pack/manifest.json
-          test -f pack/manifest.json
+          test -f resource_pack/manifest.json
+          test -f behavior_pack/manifest.json
+          python3 -m json.tool resource_pack/manifest.json > /dev/null
+          python3 -m json.tool behavior_pack/manifest.json > /dev/null
 
-      - name: Build MCpack
+      - name: Build MCAddon
         run: |
           mkdir -p dist
-          cd pack
-          zip -X -r ../dist/BedrockLite.mcpack manifest.json
-          cd ..
-          unzip -t dist/BedrockLite.mcpack
-          unzip -l dist/BedrockLite.mcpack
+          zip -X -r dist/BedrockLite-Universal.mcaddon resource_pack behavior_pack
 
-      - name: Upload MCpack
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BedrockLite
-          path: dist/BedrockLite.mcpack
+          name: BedrockLite-Universal
+          path: dist/BedrockLite-Universal.mcaddon
